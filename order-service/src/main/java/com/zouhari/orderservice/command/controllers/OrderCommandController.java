@@ -34,6 +34,17 @@ public class OrderCommandController {
         commandGateway.sendAndWait(new CreateOrderCommand(id, request.customerId(), Instant.now(), request.deliveryDate(), request.deliveryAddress(), resolveLines(request.lines())));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id", id));
     }
+    @PutMapping("/{id}/lines")
+    public Map<String,String> lines(@PathVariable String id, @RequestBody UpdateOrderLinesRequestDTO request) {
+        commandGateway.sendAndWait(new UpdateOrderLinesCommand(id, resolveLines(request.lines())));
+        return Map.of("id", id);
+    }
+    @PatchMapping("/{id}/status")
+    public Map<String,String> status(@PathVariable String id, @RequestBody ChangeOrderStatusRequestDTO request) {
+        if (request.status() == null) throw new IllegalArgumentException("Status required");
+        commandGateway.sendAndWait(new ChangeOrderStatusCommand(id, request.status(), System.currentTimeMillis()));
+        return Map.of("id", id);
+    }
     private List<OrderLineData> resolveLines(List<OrderLineRequestDTO> requests) {
         if (requests == null || requests.isEmpty() || requests.size() > 100) throw new IllegalArgumentException("Order requires 1 to 100 lines");
         var result = new ArrayList<OrderLineData>();

@@ -37,6 +37,24 @@ public class OrderAggregate {
         BigDecimal total = validateLines(c.lines());
         apply(new OrderCreatedEvent(c.id(), c.customerId(), c.orderDate(), c.deliveryDate(), c.deliveryAddress(), List.copyOf(c.lines()), total));
     }
+    @CommandHandler
+    public void handle(UpdateOrderLinesCommand c) {
+        if (status != OrderStatus.CREATED) throw new IllegalStateException("Only created orders can be edited");
+        apply(new OrderLinesUpdatedEvent(id, List.copyOf(c.lines()), validateLines(c.lines())));
+    }
+    @CommandHandler
+    public void handle(ChangeOrderStatusCommand c) {
+        boolean allowed = switch (status) {
+            case CREATED -> c.status() == OrderStatus.ACTIVATED || c.status() == OrderStatus.ABANDONED;
+            case ACTIVATED -> c.status() == OrderStatus.PREPARING || c.status() == OrderStatus.ABANDONED;
+            case PREPARING -> c.status() == OrderStatus.SHIPPED;
+            case SHIPPED -> c.status() == OrderStatus.DELIVERED;
+            default -> false;
+        };
+        if (!allowed) throw new IllegalStateException("Invalid order status transition");
+        if (c.status() == OrderStatus.ACTIVATED) apply(new OrderActivatedEvent(id, totalAmount, c.changedAt()));
+        else apply(new OrderStatusChangedEvent(id, c.status(), c.changedAt()));
+    }
     private BigDecimal validateLines(List<OrderLineData> values) {
         if (values == null || values.isEmpty() || values.size() > 100) throw new IllegalArgumentException("Order requires 1 to 100 lines");
         var products = new HashSet<String>();
@@ -53,4 +71,7 @@ public class OrderAggregate {
         id=e.id(); customerId=e.customerId(); orderDate=e.orderDate(); deliveryDate=e.deliveryDate();
         deliveryAddress=e.deliveryAddress(); lines=e.lines(); totalAmount=e.totalAmount(); status=OrderStatus.CREATED;
     }
+    @EventSourcingHandler public void on(OrderLinesUpdatedEvent e) { lines=e.lines(); totalAmount=e.totalAmount(); }
+    @EventSourcingHandler public void on(OrderActivatedEvent e) { status=OrderStatus.ACTIVATED; }
+    @EventSourcingHandler public void on(OrderStatusChangedEvent e) { status=e.status(); }
 }
