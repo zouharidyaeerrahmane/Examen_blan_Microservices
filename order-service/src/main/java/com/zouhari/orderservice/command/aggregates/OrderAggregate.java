@@ -40,7 +40,8 @@ public class OrderAggregate {
     @CommandHandler
     public void handle(UpdateOrderLinesCommand c) {
         if (status != OrderStatus.CREATED) throw new IllegalStateException("Only created orders can be edited");
-        apply(new OrderLinesUpdatedEvent(id, List.copyOf(c.lines()), validateLines(c.lines())));
+        BigDecimal total = validateLines(c.lines());
+        apply(new OrderLinesUpdatedEvent(id, List.copyOf(c.lines()), total));
     }
     @CommandHandler
     public void handle(ChangeOrderStatusCommand c) {

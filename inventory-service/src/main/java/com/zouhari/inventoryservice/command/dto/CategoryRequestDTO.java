@@ -1,6 +1,5 @@
 package com.zouhari.inventoryservice.command.dto;
 
-import java.math.BigDecimal;
 
 
 /**

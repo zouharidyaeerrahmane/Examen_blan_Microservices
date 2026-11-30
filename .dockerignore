@@ -1,0 +1,10 @@
+**/target
+**/node_modules
+**/dist
+**/.angular
+**/out-tsc
+**/streams-state
+.git
+.env
+.idea
+*.log

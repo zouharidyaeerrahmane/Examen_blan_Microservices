@@ -1,6 +1,5 @@
 package com.zouhari.customerservice.command.aggregates;
 
-import java.math.BigDecimal;
 import com.zouhari.customerservice.command.commands.*;
 import com.zouhari.customerservice.events.*;
 import org.axonframework.spring.stereotype.Aggregate;

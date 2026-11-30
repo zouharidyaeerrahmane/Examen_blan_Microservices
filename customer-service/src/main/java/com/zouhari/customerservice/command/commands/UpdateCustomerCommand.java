@@ -1,6 +1,5 @@
 package com.zouhari.customerservice.command.commands;
 
-import java.math.BigDecimal;
 import org.axonframework.modelling.command.TargetAggregateIdentifier;
 
 /**

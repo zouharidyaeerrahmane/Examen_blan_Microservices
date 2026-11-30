@@ -14,7 +14,7 @@ services:
       timeout: 5s
       retries: 30
   axonserver:
-    image: axoniq/axonserver:2024.2.4
+    image: docker.axoniq.io/axoniq/axonserver:2024.2.4
     environment:
       AXONIQ_AXONSERVER_STANDALONE: 'true'
       AXONIQ_AXONSERVER_DEVMODE_ENABLED: 'true'
@@ -24,7 +24,7 @@ services:
       - axon-events:/axonserver/events
       - axon-config:/axonserver/config
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8024/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "bash -ec 'echo > /dev/tcp/localhost/8124 && echo > /dev/tcp/localhost/8024'"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -54,9 +54,159 @@ services:
       timeout: 10s
       retries: 30
 
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic orders-activated --partitions 1 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic order-statistics --partitions 1 --replication-factor 1 --config cleanup.policy=compact
+  discovery-service:
+    build:
+      context: .
+      args: {MODULE: discovery-service}
+    ports: ["127.0.0.1:8761:8761"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  config-service:
+    build:
+      context: .
+      dockerfile: config-service/Dockerfile
+    ports: ["127.0.0.1:9999:9999"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9999/customer-service/default"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  customer-service:
+    build:
+      context: .
+      args: {MODULE: customer-service}
+    ports: ["127.0.0.1:8081:8081"]
+    environment:
+      CONFIG_URL: http://config-service:9999
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      DB_HOST: mysql
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      AXON_HOST: axonserver
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+      axonserver: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  inventory-service:
+    build:
+      context: .
+      args: {MODULE: inventory-service}
+    ports: ["127.0.0.1:8082:8082"]
+    environment:
+      CONFIG_URL: http://config-service:9999
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      DB_HOST: mysql
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      AXON_HOST: axonserver
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+      axonserver: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  order-service:
+    build:
+      context: .
+      args: {MODULE: order-service}
+    ports: ["127.0.0.1:8083:8083"]
+    environment:
+      CONFIG_URL: http://config-service:9999
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      DB_HOST: mysql
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      AXON_HOST: axonserver
+      KAFKA_BROKERS: kafka:29092
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+      axonserver: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+      customer-service: {condition: service_healthy}
+      inventory-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  analytics-service:
+    build:
+      context: .
+      args: {MODULE: analytics-service}
+    ports: ["127.0.0.1:8084:8084"]
+    environment:
+      CONFIG_URL: http://config-service:9999
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      KAFKA_BROKERS: kafka:29092
+      STREAMS_STATE_DIR: /app/streams-state
+    volumes:
+      - streams-data:/app/streams-state
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      kafka-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  gateway-service:
+    build:
+      context: .
+      args: {MODULE: gateway-service}
+    ports: ["127.0.0.1:8888:8888"]
+    environment:
+      CONFIG_URL: http://config-service:9999
+      EUREKA_URL: http://discovery-service:8761/eureka/
+    depends_on:
+      config-service: {condition: service_healthy}
+      discovery-service: {condition: service_healthy}
+      customer-service: {condition: service_healthy}
+      inventory-service: {condition: service_healthy}
+      order-service: {condition: service_healthy}
+      analytics-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  frontend-angular:
+    build:
+      context: frontend-angular
+    ports: ["127.0.0.1:4200:80"]
+    depends_on:
+      gateway-service: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 volumes:
   mysql-data:
   axon-data:
   axon-events:
   axon-config:
   kafka-data:
+  streams-data:

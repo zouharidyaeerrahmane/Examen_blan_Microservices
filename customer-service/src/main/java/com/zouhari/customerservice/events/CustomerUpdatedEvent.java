@@ -1,6 +1,5 @@
 package com.zouhari.customerservice.events;
 
-import java.math.BigDecimal;
 
 
 /**

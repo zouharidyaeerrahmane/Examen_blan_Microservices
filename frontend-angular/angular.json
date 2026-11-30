@@ -17,7 +17,10 @@
               "node_modules/bootstrap/dist/css/bootstrap.min.css",
               "src/styles.css"
             ],
-            "outputPath": "dist/commerce"
+            "outputPath": "dist/commerce",
+            "polyfills": [
+              "zone.js"
+            ]
           },
           "configurations": {
             "production": {
@@ -42,5 +45,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "120067c4-e2a9-4718-b11d-f108eeb78d4b"
   }
 }

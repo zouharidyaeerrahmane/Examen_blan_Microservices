@@ -8,3 +8,5 @@ dist/
 *.log
 **/src/test/
 .DS_Store
+streams-state/
+out-tsc/

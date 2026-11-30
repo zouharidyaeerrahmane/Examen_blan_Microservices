@@ -17,7 +17,7 @@ public class ApiErrors {
     @ExceptionHandler({IllegalArgumentException.class, MethodArgumentNotValidException.class})
     public ResponseEntity<?> invalid(Exception e) { return ResponseEntity.badRequest().body(Map.of("message", "Invalid request: check required fields and values")); }
     @ExceptionHandler({IllegalStateException.class, CommandExecutionException.class})
-    public ResponseEntity<?> conflict(Exception e) { return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Command rejected: " + (e.getMessage() == null ? "business rule" : e.getMessage()))); }
+    public ResponseEntity<?> conflict(Exception e) { return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Command rejected: invalid business operation or aggregate state")); }
     @ExceptionHandler(AggregateNotFoundException.class)
     public ResponseEntity<?> missing() { return ResponseEntity.notFound().build(); }
     @ExceptionHandler(NoHandlerForCommandException.class)

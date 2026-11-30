@@ -4,7 +4,6 @@ import com.zouhari.orderservice.model.OrderLineData;
 import com.zouhari.orderservice.enums.OrderStatus;
 import java.time.*;
 import java.util.List;
-import java.math.BigDecimal;
 import com.zouhari.orderservice.events.*;
 import com.zouhari.orderservice.query.entities.*;
 import com.zouhari.orderservice.query.repositories.OrderRepository;

@@ -1,6 +1,5 @@
 package com.zouhari.customerservice.query.entities;
 
-import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 

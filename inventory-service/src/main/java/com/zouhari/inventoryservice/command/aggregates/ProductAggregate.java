@@ -35,7 +35,7 @@ public class ProductAggregate {
         apply(new ProductUpdatedEvent(command.id(), command.name(), command.price(), command.stockQuantity(), command.status(), command.categoryId()));
     }
     private void validate(String name, BigDecimal price, int stockQuantity, ProductStatus status, String categoryId) {
-        if (name == null || name.isBlank() || name.length() > 255 || price == null || price.signum() < 0 || price.scale() > 2 || price.precision() > 19 || stockQuantity < 0 || status == null || categoryId == null || categoryId.isBlank()) throw new IllegalArgumentException("Invalid product");
+        if (name == null || name.isBlank() || name.length() > 255 || price == null || price.signum() < 0 || price.scale() > 2 || (long) price.precision() - price.scale() > 17 || stockQuantity < 0 || status == null || categoryId == null || categoryId.isBlank()) throw new IllegalArgumentException("Invalid product");
         if (status == ProductStatus.AVAILABLE && stockQuantity == 0 || status == ProductStatus.OUT_OF_STOCK && stockQuantity != 0) throw new IllegalArgumentException("Stock and status mismatch");
     }
     @EventSourcingHandler

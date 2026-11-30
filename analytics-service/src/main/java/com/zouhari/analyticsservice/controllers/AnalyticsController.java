@@ -34,7 +34,7 @@ public class AnalyticsController {
                     result.add(new WindowStats(entry.key,entry.key + 5000,entry.value.count(),entry.value.totalAmount()));
                 }
             }
-        } catch (IllegalStateException e) {
+        } catch (InvalidStateStoreException | IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Analytics store is starting");
         }
         return result;
